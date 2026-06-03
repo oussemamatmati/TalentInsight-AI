@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Dashboard — TalentInsight AI</title>
+<link rel="stylesheet" href="style.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+body { padding-top: 72px; }
+.dash-layout { display: grid; grid-template-columns: 300px 1fr; gap: 24px; padding: 24px; min-height: calc(100vh - 72px); }
+@media(max-width:900px){ .dash-layout{ grid-template-columns:1fr; } }
+.sidebar { display: flex; flex-direction: column; gap: 16px; }
+.main-content { display: flex; flex-direction: column; gap: 24px; }
+.quick-chip { display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius-sm);font-size:0.8rem;color:var(--text2); }
+.quick-chip strong { color:var(--text);margin-left:auto; }
+.survival-wrap { height:180px; }
+.no-data { display:flex;align-items:center;justify-content:center;height:300px;color:var(--text2);flex-direction:column;gap:16px; }
+</style>
+</head>
+<body>
+<div class="hero-bg"></div>
+
+<nav>
+  <a href="index.html" class="nav-brand"><div class="nav-logo">🧠</div>Talent<span>Insight</span> AI</a>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="dashboard.html" class="active">Dashboard</a>
+    <a href="simulator.html">Simulator</a>
+    <a href="analytics.html">Analytics</a>
+    <a href="assistant.html">AI Assistant</a>
+    <a href="twin.html">Digital Twin</a>
+  </div>
+</nav>
+
+<div class="dash-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="card" id="profile-card" style="text-align:center;">
+      <div class="avatar" id="av" style="margin:0 auto 12px;">?</div>
+      <div id="cand-name" style="font-weight:700;font-size:1rem;">—</div>
+      <div id="cand-email" style="color:var(--text2);font-size:0.8rem;margin-top:4px;">—</div>
+      <div id="cand-chips" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:12px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Feature Vector</div>
+      <div id="features-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Survival Curve</div>
+      <div class="survival-wrap"><canvas id="survivalChart"></canvas></div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <a href="simulator.html" class="btn btn-outline" style="justify-content:center;">🔬 What-If Simulator</a>
+      <a href="twin.html"      class="btn btn-outline" style="justify-content:center;">👥 Digital Twin</a>
+      <a href="assistant.html" class="btn btn-primary" style="justify-content:center;">💬 AI Assistant</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <div class="flex justify-between items-center">
+      <div>
+        <h1 style="font-size:1.5rem;font-weight:800;">Employee Lifecycle Dashboard</h1>
+        <p class="text-muted text-sm mt-4">Click any card for detailed analytics &amp; SHAP explanations</p>
+      </div>
+      <a href="index.html" class="btn btn-outline">+ New Analysis</a>
+    </div>
+
+    <div id="no-data" class="no-data card">
+      <div style="font-size:3rem;">📂</div>
+      <div style="font-weight:600;">No CV analyzed yet</div>
+      <a href="index.html" class="btn btn-primary">Upload a CV</a>
+    </div>
+
+    <div id="kpi-section" class="hidden">
+      <div class="kpi-grid" id="kpi-grid"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const API = 'http://localhost:8000';
+
+// ── KPI definitions ──
+const KPI_DEFS = [
+  { id:'retention',        icon:'🏠', label:'Expected Tenure',           cat:'retention',   key:'tenure_years',            fmt:v=>`${v.toFixed(1)} yrs`, risk: v=> v<2?'high':v<5?'med':'low' },
+  { id:'attrition',        icon:'⚠️', label:'Attrition Risk',            cat:'retention',   key:'attrition_risk',          fmt:v=>`${(v*100).toFixed(0)}%`, risk:v=>v>.7?'high':v>.4?'med':'low' },
+  { id:'performance',      icon:'📈', label:'Performance Score',          cat:'performance', key:'performance_score',       fmt:v=>`${v.toFixed(0)}/100`, risk:v=>v<50?'high':v<75?'med':'low', inv:true },
+  { id:'burnout',          icon:'🔥', label:'Burnout Risk',               cat:'behavioral',  key:'burnout_risk',            fmt:v=>`${(v*100).toFixed(0)}%`, risk:v=>v>.7?'high':v>.4?'med':'low' },
+  { id:'promotion',        icon:'🚀', label:'Promotion Probability',      cat:'career',      key:'promotion_probability',   fmt:v=>`${(v*100).toFixed(0)}%`, risk:v=>v<.2?'high':v<.5?'med':'low', inv:true },
+  { id:'leadership',       icon:'👑', label:'Leadership Score',           cat:'career',      key:'leadership_score',        fmt:v=>`${v.toFixed(0)}/100`, risk:v=>v<40?'high':v<70?'med':'low', inv:true },
+  { id:'salary',           icon:'💰', label:'Raise Probability',          cat:'salary',      key:'raise_probability',       fmt:v=>`${(v*100).toFixed(0)}%`, risk:v=>v>.7?'high':v>.4?'med':'low' },
+  { id:'loyalty',          icon:'🤝', label:'Loyalty Score',              cat:'behavioral',  key:'loyalty_score',           fmt:v=>`${v.toFixed(0)}/100`, risk:v=>v<40?'high':v<70?'med':'low', inv:true },
+  { id:'engagement',       icon:'⚡', label:'Engagement Score',           cat:'behavioral',  key:'engagement_score',        fmt:v=>`${v.toFixed(0)}/100`, risk:v=>v<40?'high':v<70?'med':'low', inv:true },
+];
+
+function riskColor(r){ return r==='high'?'var(--red)':r==='med'?'var(--amber)':'var(--green)'; }
+function riskClass(r){ return 'risk-'+r; }
+
+let chartSurvival = null;
+
+function loadDashboard(){
+  const raw = sessionStorage.getItem('talentData');
+  if(!raw){ return; }
+
+  const data = JSON.parse(raw);
+  document.getElementById('no-data').classList.add('hidden');
+  document.getElementById('kpi-section').classList.remove('hidden');
+
+  // Profile
+  const p = data.profile;
+  const name = p.name || 'Candidate';
+  document.getElementById('cand-name').textContent = name;
+  document.getElementById('cand-email').textContent = p.email || '';
+  document.getElementById('av').textContent = name.charAt(0).toUpperCase();
+  const chips = document.getElementById('cand-chips');
+  const yrs = data.features.years_experience || 0;
+  chips.innerHTML = `
+    <span class="badge badge-blue">${yrs.toFixed(1)}y exp</span>
+    <span class="badge badge-purple">${p.education?.length || 0} degrees</span>
+    <span class="badge badge-green">${p.skills?.technical?.length || 0} skills</span>
+  `;
+
+  // Features list
+  const fList = document.getElementById('features-list');
+  const fLabels = {
+    years_experience:'Experience', num_jobs:'Past Jobs', avg_tenure_months:'Avg Tenure',
+    education_level:'Education Lvl', skill_count:'Skills', has_certifications:'Certified',
+    num_languages:'Languages', career_velocity:'Career Velocity', tech_stack_richness:'Tech Depth',
+    job_gap_months:'Job Gaps'
+  };
+  fList.innerHTML = Object.entries(data.features).map(([k,v])=>`
+    <div class="quick-chip">${fLabels[k]||k}<strong>${typeof v==='number'?v.toFixed(1):v}</strong></div>
+  `).join('');
+
+  // KPI Cards
+  const grid = document.getElementById('kpi-grid');
+  grid.innerHTML = KPI_DEFS.map(kpi=>{
+    const val = data.predictions[kpi.cat]?.[kpi.key] ?? 0;
+    const r = kpi.risk ? kpi.risk(val) : 'low';
+    const color = riskColor(r);
+    return `
+      <div class="kpi-card" onclick="goAnalytics('${kpi.id}')">
+        <div class="kpi-icon">${kpi.icon}</div>
+        <div class="kpi-label">${kpi.label}</div>
+        <div class="kpi-value" style="color:${color}">${kpi.fmt(val)}</div>
+        <div class="kpi-trend">
+          <span style="color:${color}">●</span>
+          <span class="text-muted">${r==='high'?'High Risk':r==='med'?'Moderate':'Low Risk'}</span>
+          <span style="margin-left:auto;font-size:0.72rem;color:var(--text3)">Click for details →</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Survival chart
+  const sc = data.survival;
+  if(sc && chartSurvival) chartSurvival.destroy();
+  if(sc){
+    const ctx = document.getElementById('survivalChart').getContext('2d');
+    chartSurvival = new Chart(ctx, {
+      type:'line',
+      data:{
+        labels: sc.timeline_years.map(y=>`${y}y`),
+        datasets:[{
+          label:'Survival',
+          data: sc.km_probabilities.map(v=>+(v*100).toFixed(1)),
+          borderColor:'#6366f1', backgroundColor:'rgba(99,102,241,0.1)',
+          fill:true, tension:0.4, pointRadius:3,
+        }]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{
+          x:{ticks:{color:'#94a3b8',font:{size:10}}, grid:{color:'rgba(255,255,255,0.05)'}},
+          y:{min:0,max:100,ticks:{color:'#94a3b8',font:{size:10},callback:v=>v+'%'}, grid:{color:'rgba(255,255,255,0.05)'}},
+        }
+      }
+    });
+  }
+}
+
+function goAnalytics(id){
+  sessionStorage.setItem('analyticsMetric', id);
+  window.location.href = 'analytics.html';
+}
+
+loadDashboard();
+</script>
+</body>
+</html>

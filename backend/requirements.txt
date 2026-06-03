@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic
+numpy
+scikit-learn
+xgboost
+shap
+lifelines
+pdfplumber
+PyPDF2
+python-docx

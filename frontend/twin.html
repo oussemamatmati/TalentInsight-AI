@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Digital Twin — TalentInsight AI</title>
+<link rel="stylesheet" href="style.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+body { padding-top: 72px; }
+.twin-layout { padding: 24px; }
+.timeline { display:flex; gap:0; position:relative; overflow-x:auto; padding-bottom:8px; }
+.timeline::before { content:''; position:absolute; top:40px; left:60px; right:60px; height:2px; background:linear-gradient(90deg,var(--primary),var(--purple)); z-index:0; }
+.tnode { flex:1; min-width:160px; text-align:center; position:relative; z-index:1; }
+.tnode-dot { width:20px;height:20px;border-radius:50%;background:var(--primary);margin:31px auto 16px;border:3px solid var(--bg);box-shadow:0 0 0 3px var(--primary); }
+.tnode.active .tnode-dot { background:var(--purple);box-shadow:0 0 0 3px var(--purple),0 0 20px rgba(168,85,247,0.5); }
+.tnode-label { font-size:0.75rem;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em; }
+.tnode-card { background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius-sm);padding:14px;margin:8px 8px 0;transition:all 0.3s;cursor:pointer; }
+.tnode-card:hover,.tnode-card.active { border-color:var(--primary);background:rgba(99,102,241,0.1); }
+.tnode-metric { display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:6px;color:var(--text2); }
+.tnode-metric strong { color:var(--text);font-weight:700; }
+.chart-grid { display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:24px; }
+@media(max-width:768px){ .chart-grid{ grid-template-columns:1fr; } }
+.chart-h { height:240px; }
+.horizon-btn { padding:8px 20px;border-radius:20px;border:1px solid var(--card-border);background:var(--card);color:var(--text2);font-size:0.8rem;font-weight:600;cursor:pointer;transition:all 0.2s; }
+.horizon-btn.active { background:var(--primary);color:white;border-color:var(--primary); }
+</style>
+</head>
+<body>
+<div class="hero-bg"></div>
+<nav>
+  <a href="index.html" class="nav-brand"><div class="nav-logo">🧠</div>Talent<span>Insight</span> AI</a>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="simulator.html">Simulator</a>
+    <a href="analytics.html">Analytics</a>
+    <a href="assistant.html">AI Assistant</a>
+    <a href="twin.html" class="active">Digital Twin</a>
+  </div>
+</nav>
+
+<div class="twin-layout">
+  <div class="flex items-center gap-4 mb-4" style="padding-bottom:16px;">
+    <a href="dashboard.html" class="btn btn-ghost" style="padding:8px 12px;">← Back</a>
+    <div>
+      <h1 style="font-size:1.4rem;font-weight:800;">👥 Digital Employee Twin</h1>
+      <p class="text-muted text-sm">Career simulation across 1, 3, 5, and 10 year horizons</p>
+    </div>
+  </div>
+
+  <div id="no-twin" class="card" style="text-align:center;padding:60px;">
+    <div style="font-size:2.5rem;margin-bottom:12px;">👥</div>
+    <div style="font-weight:600;margin-bottom:8px;">No employee data loaded</div>
+    <a href="index.html" class="btn btn-primary mt-4">Upload a CV</a>
+  </div>
+
+  <div id="twin-content" class="hidden">
+    <!-- Avatar + Summary -->
+    <div class="card mb-4" style="display:flex;align-items:center;gap:24px;padding:28px;">
+      <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--purple));display:flex;align-items:center;justify-content:center;font-size:2.2rem;font-weight:800;flex-shrink:0;" id="twin-avatar">?</div>
+      <div style="flex:1;">
+        <div style="font-size:1.2rem;font-weight:800;" id="twin-name">—</div>
+        <div class="text-muted text-sm" id="twin-exp">—</div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;" id="twin-badges"></div>
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="card mb-4">
+      <div class="section-title">📅 Career Timeline</div>
+      <div class="timeline" id="timeline"></div>
+    </div>
+
+    <!-- Horizon Selector -->
+    <div style="display:flex;gap:8px;margin-bottom:20px;">
+      <button class="horizon-btn active" onclick="selectHorizon('current',this)">Now</button>
+      <button class="horizon-btn" onclick="selectHorizon('year_1',this)">1 Year</button>
+      <button class="horizon-btn" onclick="selectHorizon('year_3',this)">3 Years</button>
+      <button class="horizon-btn" onclick="selectHorizon('year_5',this)">5 Years</button>
+      <button class="horizon-btn" onclick="selectHorizon('year_10',this)">10 Years</button>
+    </div>
+
+    <!-- Charts -->
+    <div class="chart-grid">
+      <div class="card"><div class="section-title">📈 Performance & Leadership Over Time</div><div class="chart-h"><canvas id="growthChart"></canvas></div></div>
+      <div class="card"><div class="section-title">🚀 Career Probability Forecast</div><div class="chart-h"><canvas id="careerChart"></canvas></div></div>
+      <div class="card"><div class="section-title">❤️ Wellbeing Trajectory</div><div class="chart-h"><canvas id="wellChart"></canvas></div></div>
+      <div class="card"><div class="section-title">📊 Current Horizon Snapshot</div><div class="chart-h"><canvas id="snapChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:8000';
+let twinData = null;
+let snapChart = null;
+const horizonLabels = { current:'Now', year_1:'1 Year', year_3:'3 Years', year_5:'5 Years', year_10:'10 Years' };
+let twinCharts = {};
+
+async function loadTwin(){
+  const raw = sessionStorage.getItem('talentData');
+  if(!raw){ return; }
+  const data = JSON.parse(raw);
+
+  document.getElementById('no-twin').classList.add('hidden');
+  document.getElementById('twin-content').classList.remove('hidden');
+
+  const name = data.profile.name || 'Candidate';
+  document.getElementById('twin-avatar').textContent = name.charAt(0);
+  document.getElementById('twin-name').textContent = name;
+  document.getElementById('twin-exp').textContent = `${(data.features.years_experience||0).toFixed(1)} years experience · ${data.profile.skills?.technical?.length||0} technical skills`;
+  document.getElementById('twin-badges').innerHTML = `
+    <span class="badge badge-blue">${(data.features.education_level||1)}★ Education</span>
+    <span class="badge badge-purple">${data.profile.skills?.technical?.slice(0,3).join(', ')||'—'}</span>
+    <span class="badge badge-green">${data.profile.certifications?.length||0} Certs</span>
+  `;
+
+  try {
+    const res = await fetch(`${API}/api/twin`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ features: data.features })
+    });
+    twinData = await res.json();
+  } catch(e){
+    // fallback: generate locally
+    twinData = buildLocalTwin(data.predictions);
+  }
+
+  renderTimeline(twinData);
+  renderGrowthChart(twinData);
+  renderCareerChart(twinData);
+  renderWellChart(twinData);
+  renderSnapChart('current');
+}
+
+function buildLocalTwin(preds){
+  function proj(base, factor){ return Math.min(100, base * (1 + factor)); }
+  const p = preds;
+  const make = (yf) => ({
+    performance_score: proj(p.performance.performance_score, yf*0.05),
+    leadership_score: proj(p.career.leadership_score, yf*0.08),
+    promotion_probability: Math.min(1, p.career.promotion_probability + yf*0.06),
+    executive_potential: Math.min(1, p.career.executive_potential + yf*0.05),
+    attrition_risk: Math.max(0.05, p.retention.attrition_risk - yf*0.03),
+    loyalty_score: Math.min(100, p.behavioral.loyalty_score + yf*2),
+    burnout_risk: Math.max(0.05, p.behavioral.burnout_risk - yf*0.02),
+    engagement_score: Math.min(100, p.behavioral.engagement_score + yf*3),
+  });
+  return { current: make(0), year_1: make(1), year_3: make(3), year_5: make(5), year_10: make(10) };
+}
+
+function renderTimeline(td){
+  const keys = ['current','year_1','year_3','year_5','year_10'];
+  const labels = ['Now','1 Year','3 Years','5 Years','10 Years'];
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = keys.map((k,i)=>{
+    const d = td[k];
+    return `
+      <div class="tnode ${i===0?'active':''}">
+        <div class="tnode-label">${labels[i]}</div>
+        <div class="tnode-dot"></div>
+        <div class="tnode-card ${i===0?'active':''}" onclick="selectHorizon('${k}',null)">
+          <div class="tnode-metric">Perf <strong>${d.performance_score.toFixed(0)}</strong></div>
+          <div class="tnode-metric">Lead <strong>${d.leadership_score.toFixed(0)}</strong></div>
+          <div class="tnode-metric">Promo <strong>${(d.promotion_probability*100).toFixed(0)}%</strong></div>
+          <div class="tnode-metric">Burn <strong>${(d.burnout_risk*100).toFixed(0)}%</strong></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+const HORIZONS = ['current','year_1','year_3','year_5','year_10'];
+const HOR_LABELS = ['Now','1Y','3Y','5Y','10Y'];
+
+function renderGrowthChart(td){
+  const ctx = document.getElementById('growthChart').getContext('2d');
+  twinCharts.growth = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: HOR_LABELS,
+      datasets:[
+        { label:'Performance', data: HORIZONS.map(h=>+td[h].performance_score.toFixed(1)), borderColor:'#6366f1', tension:0.4, pointRadius:5 },
+        { label:'Leadership',  data: HORIZONS.map(h=>+td[h].leadership_score.toFixed(1)),  borderColor:'#a855f7', tension:0.4, pointRadius:5 },
+        { label:'Engagement',  data: HORIZONS.map(h=>+td[h].engagement_score.toFixed(1)),  borderColor:'#10b981', tension:0.4, pointRadius:5 },
+      ]
+    },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{color:'#94a3b8',font:{size:11}}}}, scales:{ x:{ticks:{color:'#94a3b8'}}, y:{min:0,max:100,ticks:{color:'#94a3b8'}} } }
+  });
+}
+
+function renderCareerChart(td){
+  const ctx = document.getElementById('careerChart').getContext('2d');
+  twinCharts.career = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: HOR_LABELS,
+      datasets:[
+        { label:'Promotion %',    data: HORIZONS.map(h=>+(td[h].promotion_probability*100).toFixed(1)), borderColor:'#f59e0b', tension:0.4, pointRadius:5 },
+        { label:'Executive Pot %',data: HORIZONS.map(h=>+(td[h].executive_potential*100).toFixed(1)),   borderColor:'#ef4444', tension:0.4, pointRadius:5 },
+        { label:'Attrition Risk %',data:HORIZONS.map(h=>+(td[h].attrition_risk*100).toFixed(1)),        borderColor:'#94a3b8', tension:0.4, pointRadius:5, borderDash:[4,4] },
+      ]
+    },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{color:'#94a3b8',font:{size:11}}}}, scales:{ x:{ticks:{color:'#94a3b8'}}, y:{min:0,max:100,ticks:{color:'#94a3b8',callback:v=>v+'%'}} } }
+  });
+}
+
+function renderWellChart(td){
+  const ctx = document.getElementById('wellChart').getContext('2d');
+  twinCharts.well = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: HOR_LABELS,
+      datasets:[
+        { label:'Loyalty',    data: HORIZONS.map(h=>+td[h].loyalty_score.toFixed(1)),    backgroundColor:'rgba(99,102,241,0.7)', borderRadius:4 },
+        { label:'Burnout %',  data: HORIZONS.map(h=>+(td[h].burnout_risk*100).toFixed(1)), backgroundColor:'rgba(239,68,68,0.7)',  borderRadius:4 },
+      ]
+    },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{color:'#94a3b8',font:{size:11}}}}, scales:{ x:{ticks:{color:'#94a3b8'}}, y:{min:0,max:100,ticks:{color:'#94a3b8'}} } }
+  });
+}
+
+function renderSnapChart(horizon){
+  if(snapChart) snapChart.destroy();
+  const d = twinData[horizon];
+  const ctx = document.getElementById('snapChart').getContext('2d');
+  snapChart = new Chart(ctx, {
+    type:'radar',
+    data:{
+      labels:['Performance','Leadership','Loyalty','Engagement','Promo Prob','Exec Pot'],
+      datasets:[{
+        label: horizonLabels[horizon],
+        data:[
+          d.performance_score, d.leadership_score, d.loyalty_score,
+          d.engagement_score, d.promotion_probability*100, d.executive_potential*100
+        ],
+        backgroundColor:'rgba(99,102,241,0.15)', borderColor:'#6366f1', pointBackgroundColor:'#6366f1', pointRadius:4,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      scales:{ r:{ min:0,max:100, ticks:{display:false}, grid:{color:'rgba(255,255,255,0.08)'}, pointLabels:{color:'#94a3b8',font:{size:10}} } },
+      plugins:{ legend:{display:false} }
+    }
+  });
+}
+
+function selectHorizon(h, btn){
+  if(btn){
+    document.querySelectorAll('.horizon-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  if(twinData) renderSnapChart(h);
+}
+
+loadTwin();
+</script>
+</body>
+</html>

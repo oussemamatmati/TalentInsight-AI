@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AI Assistant — TalentInsight AI</title>
+<link rel="stylesheet" href="style.css"/>
+<style>
+body { padding-top: 72px; }
+.assistant-layout { display:grid; grid-template-columns:280px 1fr; gap:24px; padding:24px; height:calc(100vh - 96px); }
+@media(max-width:900px){ .assistant-layout{ grid-template-columns:1fr; height:auto; } }
+.chat-container { display:flex; flex-direction:column; height:100%; background:var(--card); border:1px solid var(--card-border); border-radius:var(--radius); overflow:hidden; }
+.chat-header { padding:20px; border-bottom:1px solid var(--card-border); display:flex; align-items:center; gap:12px; }
+.ai-avatar { width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--purple));display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0; }
+.chat-messages { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:16px; }
+.msg { max-width:85%; }
+.msg-user { align-self:flex-end; }
+.msg-ai { align-self:flex-start; }
+.msg-bubble { padding:14px 18px; border-radius:16px; font-size:0.9rem; line-height:1.6; }
+.msg-user .msg-bubble { background:var(--primary); color:white; border-radius:16px 16px 4px 16px; }
+.msg-ai .msg-bubble { background:rgba(255,255,255,0.06); border:1px solid var(--card-border); border-radius:16px 16px 16px 4px; }
+.msg-time { font-size:0.7rem; color:var(--text2); margin-top:4px; }
+.msg-user .msg-time { text-align:right; }
+.chat-input-area { padding:16px; border-top:1px solid var(--card-border); display:flex; gap:10px; }
+.chat-input { flex:1; background:rgba(255,255,255,0.06); border:1px solid var(--card-border); border-radius:24px; color:var(--text); padding:12px 20px; font-family:inherit; font-size:0.9rem; outline:none; resize:none; transition:border-color 0.2s; }
+.chat-input:focus { border-color:var(--primary); }
+.send-btn { width:44px;height:44px;border-radius:50%;background:var(--primary);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;transition:all 0.2s; }
+.send-btn:hover { background:var(--primary2); transform:scale(1.05); }
+.typing { display:flex; gap:6px; padding:14px 18px; background:rgba(255,255,255,0.06); border:1px solid var(--card-border); border-radius:16px 16px 16px 4px; width:fit-content; }
+.typing span { width:8px;height:8px;border-radius:50%;background:var(--text2);animation:bounce 1.4s infinite; }
+.typing span:nth-child(2){ animation-delay:.2s; }
+.typing span:nth-child(3){ animation-delay:.4s; }
+@keyframes bounce{ 0%,100%{transform:translateY(0)}40%{transform:translateY(-8px)} }
+.suggestion-btn { width:100%; text-align:left; padding:10px 14px; background:rgba(255,255,255,0.04); border:1px solid var(--card-border); border-radius:var(--radius-sm); color:var(--text2); font-size:0.8rem; cursor:pointer; transition:all 0.2s; margin-bottom:6px; }
+.suggestion-btn:hover { background:rgba(99,102,241,0.1); border-color:rgba(99,102,241,0.3); color:var(--text); }
+.sidebar-section { background:var(--card); border:1px solid var(--card-border); border-radius:var(--radius); padding:20px; }
+</style>
+</head>
+<body>
+<div class="hero-bg"></div>
+<nav>
+  <a href="index.html" class="nav-brand"><div class="nav-logo">🧠</div>Talent<span>Insight</span> AI</a>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="simulator.html">Simulator</a>
+    <a href="analytics.html">Analytics</a>
+    <a href="assistant.html" class="active">AI Assistant</a>
+    <a href="twin.html">Digital Twin</a>
+  </div>
+</nav>
+
+<div class="assistant-layout">
+  <!-- SIDEBAR -->
+  <aside style="display:flex;flex-direction:column;gap:16px;">
+    <div class="sidebar-section">
+      <div class="section-title">💡 Suggested Questions</div>
+      <button class="suggestion-btn" onclick="sendSuggestion(this)">Why is the retention predicted as high/low?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this)">What are the main burnout risk factors?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this)">What salary increase would improve retention?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this)">Why is promotion probability low/high?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this)">What caused the leadership score?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this)">How to improve the loyalty score?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this)">What is the performance prediction based on?</button>
+    </div>
+
+    <div class="sidebar-section" id="candidate-panel" style="display:none;">
+      <div class="section-title">👤 Active Profile</div>
+      <div style="font-weight:700;" id="panel-name">—</div>
+      <div style="color:var(--text2);font-size:0.8rem;margin-top:4px;" id="panel-exp">—</div>
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px;" id="panel-stats"></div>
+    </div>
+
+    <a href="dashboard.html" class="btn btn-outline" style="justify-content:center;">← Dashboard</a>
+    <a href="index.html" class="btn btn-outline" style="justify-content:center;">+ New Analysis</a>
+  </aside>
+
+  <!-- CHAT -->
+  <div class="chat-container">
+    <div class="chat-header">
+      <div class="ai-avatar">🧠</div>
+      <div>
+        <div style="font-weight:700;">TalentInsight AI Assistant</div>
+        <div style="font-size:0.75rem;color:var(--green);">● SHAP-powered explanations</div>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="chat-messages">
+      <div class="msg msg-ai">
+        <div class="msg-bubble">
+          Hello! I'm the TalentInsight AI Assistant. I can explain any prediction using SHAP analysis — retention, burnout, salary, promotions, leadership, and more.<br/><br/>
+          Ask me anything about this candidate's profile, or use the suggested questions on the left. 💡
+        </div>
+        <div class="msg-time">TalentInsight AI</div>
+      </div>
+    </div>
+
+    <div class="chat-input-area">
+      <textarea class="chat-input" id="chat-input" rows="1" placeholder="Ask about any prediction..." onkeydown="handleKey(event)"></textarea>
+      <button class="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:8000';
+let talentData = null;
+let isTyping = false;
+
+function init(){
+  const raw = sessionStorage.getItem('talentData');
+  if(raw){
+    talentData = JSON.parse(raw);
+    const panel = document.getElementById('candidate-panel');
+    panel.style.display = 'block';
+    document.getElementById('panel-name').textContent = talentData.profile.name || 'Candidate';
+    document.getElementById('panel-exp').textContent = `${(talentData.features.years_experience||0).toFixed(1)} yrs · ${talentData.profile.skills?.technical?.length||0} skills`;
+    const stats = document.getElementById('panel-stats');
+    const p = talentData.predictions;
+    stats.innerHTML = [
+      ['Tenure', `${p.retention.tenure_years.toFixed(1)}y`],
+      ['Performance', `${p.performance.performance_score.toFixed(0)}/100`],
+      ['Burnout Risk', `${(p.behavioral.burnout_risk*100).toFixed(0)}%`],
+      ['Promotion', `${(p.career.promotion_probability*100).toFixed(0)}%`],
+    ].map(([l,v])=>`<div style="display:flex;justify-content:space-between;font-size:0.8rem;padding:6px 0;border-bottom:1px solid var(--card-border);"><span style="color:var(--text2)">${l}</span><span style="font-weight:700;">${v}</span></div>`).join('');
+  }
+}
+
+function handleKey(e){
+  if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
+}
+
+function sendSuggestion(btn){ document.getElementById('chat-input').value = btn.textContent; sendMessage(); }
+
+async function sendMessage(){
+  if(isTyping) return;
+  const input = document.getElementById('chat-input');
+  const q = input.value.trim();
+  if(!q) return;
+  input.value = '';
+
+  appendMessage('user', q);
+
+  if(!talentData){
+    appendMessage('ai', '⚠️ No CV has been analyzed yet. Please <a href="index.html" style="color:var(--primary2);">upload a CV</a> first, then come back to chat.');
+    return;
+  }
+
+  showTyping();
+
+  try {
+    const res = await fetch(`${API}/api/ask`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        question: q,
+        predictions: talentData.predictions,
+        explanations: talentData.explanations
+      })
+    });
+    const data = await res.json();
+    hideTyping();
+    appendMessage('ai', data.answer);
+  } catch(e){
+    hideTyping();
+    // Fallback: client-side NLG
+    const answer = clientAnswer(q);
+    appendMessage('ai', answer);
+  }
+}
+
+function clientAnswer(q){
+  if(!talentData) return 'No data available.';
+  const p = talentData.predictions;
+  const ql = q.toLowerCase();
+
+  if(ql.includes('retention') || ql.includes('tenure') || ql.includes('stay')){
+    return `The predicted tenure is <strong>${p.retention.tenure_years.toFixed(1)} years</strong> with ${(p.retention.attrition_risk*100).toFixed(0)}% attrition risk. Survival at 1 year: ${(p.retention.survival_1y*100).toFixed(0)}%, at 5 years: ${(p.retention.survival_5y*100).toFixed(0)}%.`;
+  }
+  if(ql.includes('burnout') || ql.includes('stress')){
+    return `Burnout risk is <strong>${(p.behavioral.burnout_risk*100).toFixed(0)}%</strong>. Engagement score is ${p.behavioral.engagement_score.toFixed(0)}/100. Consider workload reduction, flexible schedules, or career enrichment to reduce this risk.`;
+  }
+  if(ql.includes('salary') || ql.includes('raise') || ql.includes('compensation')){
+    return `Raise probability: <strong>${(p.salary.raise_probability*100).toFixed(0)}%</strong>, expected raise: <strong>${p.salary.raise_percentage.toFixed(1)}%</strong>, estimated in ${p.salary.time_to_raise_months.toFixed(0)} months.`;
+  }
+  if(ql.includes('promotion') || ql.includes('advance')){
+    return `Promotion probability: <strong>${(p.career.promotion_probability*100).toFixed(0)}%</strong>, expected timeline: <strong>${p.career.time_to_promotion_months.toFixed(0)} months</strong>.`;
+  }
+  if(ql.includes('leadership') || ql.includes('executive')){
+    return `Leadership score: <strong>${p.career.leadership_score.toFixed(0)}/100</strong>. Executive potential: <strong>${(p.career.executive_potential*100).toFixed(0)}%</strong>.`;
+  }
+  if(ql.includes('performance') || ql.includes('productivity')){
+    return `Performance score: <strong>${p.performance.performance_score.toFixed(0)}/100</strong>. Productivity: ${p.performance.productivity_score.toFixed(0)}/100. KPI achievement: ${p.performance.kpi_score.toFixed(0)}/100.`;
+  }
+  if(ql.includes('loyalty') || ql.includes('loyal')){
+    return `Loyalty score: <strong>${p.behavioral.loyalty_score.toFixed(0)}/100</strong>. Culture fit: ${p.behavioral.culture_fit.toFixed(0)}/100. This reflects long-term commitment probability.`;
+  }
+  return `I can answer questions about retention, burnout, salary, promotions, leadership, and performance. Try: "What is the retention prediction?" or "Why is burnout risk high?"`;
+}
+
+let typingEl = null;
+function showTyping(){
+  isTyping = true;
+  const msgs = document.getElementById('chat-messages');
+  typingEl = document.createElement('div');
+  typingEl.className = 'msg msg-ai'; typingEl.id = 'typing-indicator';
+  typingEl.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+  msgs.appendChild(typingEl); msgs.scrollTop = msgs.scrollHeight;
+}
+function hideTyping(){ isTyping = false; if(typingEl){ typingEl.remove(); typingEl = null; } }
+
+function appendMessage(role, text){
+  const msgs = document.getElementById('chat-messages');
+  const now = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  const div = document.createElement('div');
+  div.className = `msg msg-${role}`;
+  div.innerHTML = `
+    <div class="msg-bubble">${text}</div>
+    <div class="msg-time">${role==='user'?'You':'TalentInsight AI'} · ${now}</div>
+  `;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+init();
+</script>
+</body>
+</html>

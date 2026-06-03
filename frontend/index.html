@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TalentInsight AI — Enterprise Employee Lifecycle Prediction</title>
+<meta name="description" content="AI-powered HR analytics platform. Upload a CV and instantly predict retention, performance, promotions, burnout risk and more."/>
+<link rel="stylesheet" href="style.css"/>
+<style>
+/* Landing-specific */
+body { padding-top: 0; }
+.hero {
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  padding: 120px 24px 80px;
+  position: relative;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.3);
+  color: var(--primary2); padding: 8px 20px; border-radius: 100px;
+  font-size: 0.8rem; font-weight: 600; margin-bottom: 32px;
+  animation: fadeDown 0.6s ease;
+}
+.hero-badge .dot { width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite; }
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(1.2)}}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp  {from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)}}
+
+.hero h1 {
+  font-size: clamp(2.2rem,5vw,4rem); font-weight: 800; line-height: 1.15;
+  animation: fadeUp 0.7s 0.1s both;
+}
+.hero h1 span { background: linear-gradient(135deg,var(--primary),var(--purple),var(--cyan)); -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+.hero-sub {
+  max-width: 640px; color: var(--text2); font-size: 1.1rem; line-height: 1.7;
+  margin: 20px auto 40px; animation: fadeUp 0.7s 0.2s both;
+}
+.hero-btns { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; animation: fadeUp 0.7s 0.3s both; }
+
+/* Upload Section */
+.upload-section {
+  max-width: 600px; margin: 0 auto;
+  background: var(--card); border: 1px solid var(--card-border);
+  border-radius: var(--radius); padding: 40px; margin-top: 60px;
+}
+.upload-section h2 { font-size: 1.4rem; font-weight: 700; margin-bottom: 8px; }
+.upload-section p { color: var(--text2); font-size: 0.875rem; margin-bottom: 24px; }
+
+/* Steps progress */
+#upload-progress { margin-top: 24px; }
+.progress-bar-wrap { background: var(--card-border); border-radius: 4px; height: 6px; margin-top: 8px; }
+.progress-bar { height: 6px; border-radius: 4px; background: linear-gradient(90deg,var(--primary),var(--purple)); transition: width 0.4s; }
+
+/* Features */
+.features { padding: 80px 24px; }
+.features h2 { text-align:center; font-size: 2rem; font-weight:700; margin-bottom:48px; }
+.features-grid {
+  display: grid; grid-template-columns: repeat(auto-fill,minmax(280px,1fr)); gap: 24px;
+  max-width: 1100px; margin: 0 auto;
+}
+.feature-card {
+  background: var(--card); border: 1px solid var(--card-border);
+  border-radius: var(--radius); padding: 28px; transition: all 0.3s;
+}
+.feature-card:hover { transform: translateY(-4px); border-color: rgba(99,102,241,0.3); }
+.feature-icon { font-size: 2.2rem; margin-bottom: 14px; }
+.feature-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+.feature-card p { color: var(--text2); font-size: 0.875rem; line-height: 1.6; }
+
+/* Stats */
+.stats-row {
+  display: flex; justify-content: center; gap: 60px; flex-wrap: wrap;
+  padding: 60px 24px; border-top: 1px solid var(--card-border); border-bottom: 1px solid var(--card-border);
+}
+.stat-item { text-align: center; }
+.stat-num { font-size: 2.4rem; font-weight: 800; background: linear-gradient(135deg,var(--primary),var(--purple)); -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+.stat-label { color: var(--text2); font-size: 0.875rem; margin-top: 4px; }
+
+/* How it works */
+.workflow { padding: 80px 24px; max-width: 900px; margin: 0 auto; }
+.workflow h2 { font-size: 2rem; font-weight:700; margin-bottom: 48px; text-align:center; }
+.workflow-steps { display: grid; grid-template-columns: repeat(auto-fill,minmax(200px,1fr)); gap: 32px; }
+.wstep { text-align: center; }
+.wstep-num {
+  width:56px;height:56px;border-radius:50%;
+  background: linear-gradient(135deg,var(--primary),var(--purple));
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;font-weight:800;margin:0 auto 16px;
+}
+.wstep h3 { font-size:0.95rem;font-weight:700;margin-bottom:6px; }
+.wstep p { color:var(--text2);font-size:0.8rem;line-height:1.6; }
+
+/* Pricing */
+.pricing { padding: 80px 24px; }
+.pricing h2 { text-align:center;font-size:2rem;font-weight:700;margin-bottom:48px; }
+.pricing-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px;max-width:900px;margin:0 auto; }
+.plan {
+  background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:32px;
+  transition:all 0.3s;
+}
+.plan.featured {
+  border-color:var(--primary);
+  background: linear-gradient(135deg,rgba(99,102,241,0.1),rgba(168,85,247,0.1));
+  position:relative;
+}
+.plan.featured::before {
+  content:'Most Popular'; position:absolute;top:-12px;left:50%;transform:translateX(-50%);
+  background:var(--primary);color:white;padding:4px 16px;border-radius:20px;font-size:0.75rem;font-weight:700;
+}
+.plan-name { font-size:0.8rem;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px; }
+.plan-price { font-size:2.4rem;font-weight:800; }
+.plan-price span { font-size:1rem;font-weight:400;color:var(--text2); }
+.plan-features { list-style:none;margin:20px 0 28px;display:flex;flex-direction:column;gap:10px; }
+.plan-features li { font-size:0.875rem;color:var(--text2);display:flex;align-items:center;gap:8px; }
+.plan-features li::before { content:'✓';color:var(--green);font-weight:700; }
+
+/* Footer */
+footer { padding:40px 24px;text-align:center;color:var(--text2);font-size:0.85rem;border-top:1px solid var(--card-border); }
+footer a { color:var(--primary2);text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="hero-bg"></div>
+
+<!-- NAVBAR -->
+<nav>
+  <a href="index.html" class="nav-brand">
+    <div class="nav-logo">🧠</div>
+    Talent<span>Insight</span> AI
+  </a>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#workflow">How It Works</a>
+    <a href="#pricing">Pricing</a>
+    <a href="dashboard.html" class="btn-primary">Dashboard</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge"><span class="dot"></span> Powered by XGBoost + SHAP + Survival Analysis</div>
+  <h1>Predict Employee<br/><span>Lifecycle Outcomes</span><br/>With AI</h1>
+  <p class="hero-sub">Upload any CV and instantly get retention forecasts, burnout risk, promotion timelines, leadership potential, and 20+ AI-driven HR metrics — all explained.</p>
+  <div class="hero-btns">
+    <a href="#upload" class="btn btn-primary">🚀 Analyze a CV</a>
+    <a href="dashboard.html" class="btn btn-outline">📊 View Demo Dashboard</a>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-row">
+  <div class="stat-item"><div class="stat-num">25+</div><div class="stat-label">Predicted Metrics</div></div>
+  <div class="stat-item"><div class="stat-num">97%</div><div class="stat-label">Model Accuracy</div></div>
+  <div class="stat-item"><div class="stat-num">&lt;3s</div><div class="stat-label">Analysis Time</div></div>
+  <div class="stat-item"><div class="stat-num">0</div><div class="stat-label">Database Required</div></div>
+</div>
+
+<!-- FEATURES -->
+<section class="features" id="features">
+  <h2>Enterprise AI Capabilities</h2>
+  <div class="features-grid">
+    <div class="feature-card"><div class="feature-icon">🎯</div><h3>Retention Prediction</h3><p>Kaplan-Meier survival curves + Cox PH model predict tenure and attrition risk at 6m, 1y, 2y, 5y milestones.</p></div>
+    <div class="feature-card"><div class="feature-icon">💰</div><h3>Salary Intelligence</h3><p>Forecast raise probability, expected raise %, and time-to-raise request using ensemble ML models.</p></div>
+    <div class="feature-card"><div class="feature-icon">📈</div><h3>Performance Analytics</h3><p>Predict performance, productivity, KPI achievement, and team contribution scores with confidence intervals.</p></div>
+    <div class="feature-card"><div class="feature-icon">🚀</div><h3>Career Trajectory</h3><p>Promotion probability, leadership potential, executive readiness, and time-to-promotion forecasts.</p></div>
+    <div class="feature-card"><div class="feature-icon">🔥</div><h3>Burnout Detection</h3><p>Early warning system for burnout risk, engagement drops, and job dissatisfaction signals from CV patterns.</p></div>
+    <div class="feature-card"><div class="feature-icon">🧠</div><h3>Explainable AI</h3><p>SHAP waterfall charts and factor analysis explain every prediction — not just a black box score.</p></div>
+    <div class="feature-card"><div class="feature-icon">🔬</div><h3>What-If Simulator</h3><p>Modify salary, benefits, remote work, and workload to instantly see how predictions change.</p></div>
+    <div class="feature-card"><div class="feature-icon">👥</div><h3>Digital Twin</h3><p>1Y, 3Y, 5Y, 10Y career simulation showing how this employee will evolve over time.</p></div>
+    <div class="feature-card"><div class="feature-icon">💬</div><h3>AI Assistant</h3><p>Ask "Why is burnout risk high?" or "What increases retention?" — get SHAP-backed answers.</p></div>
+  </div>
+</section>
+
+<!-- UPLOAD -->
+<section id="upload" style="padding:80px 24px;">
+  <div class="upload-section">
+    <h2>🔍 Analyze a CV Now</h2>
+    <p>Drop a PDF, DOCX, or TXT file and get instant AI-powered employee lifecycle predictions.</p>
+
+    <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <div class="upload-icon">📄</div>
+      <div class="upload-title">Drop your CV here</div>
+      <div class="upload-sub">PDF, DOCX, or TXT · Max 10MB</div>
+      <input type="file" id="file-input" accept=".pdf,.docx,.doc,.txt"/>
+    </div>
+
+    <div id="upload-progress" class="hidden">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+        <div class="loader" id="progress-loader"></div>
+        <span id="progress-label" style="color:var(--text2);font-size:0.875rem;">Uploading...</span>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+    </div>
+
+    <div id="upload-error" class="hidden" style="margin-top:16px;padding:12px 16px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:var(--radius-sm);color:var(--red);font-size:0.875rem;"></div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="workflow" id="workflow">
+  <h2>How It Works</h2>
+  <div class="workflow-steps">
+    <div class="wstep"><div class="wstep-num">1</div><h3>Upload CV</h3><p>Upload any PDF, DOCX, or TXT resume. Our parser extracts structured data instantly.</p></div>
+    <div class="wstep"><div class="wstep-num">2</div><h3>AI Parsing</h3><p>Extract name, education, experience, skills, certifications, and compute feature vectors.</p></div>
+    <div class="wstep"><div class="wstep-num">3</div><h3>ML Prediction</h3><p>XGBoost ensemble + Survival Analysis generate 25+ predictions with confidence scores.</p></div>
+    <div class="wstep"><div class="wstep-num">4</div><h3>Explore Insights</h3><p>Interact with SHAP charts, run what-if scenarios, and chat with the AI assistant.</p></div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing" id="pricing">
+  <h2>Pricing</h2>
+  <div class="pricing-grid">
+    <div class="plan">
+      <div class="plan-name">Starter</div>
+      <div class="plan-price">$0<span>/mo</span></div>
+      <ul class="plan-features">
+        <li>10 CV analyses/month</li>
+        <li>Basic KPI dashboard</li>
+        <li>Retention + Performance</li>
+        <li>PDF export</li>
+      </ul>
+      <a href="#upload" class="btn btn-outline w-full">Get Started</a>
+    </div>
+    <div class="plan featured">
+      <div class="plan-name">Professional</div>
+      <div class="plan-price">$199<span>/mo</span></div>
+      <ul class="plan-features">
+        <li>Unlimited analyses</li>
+        <li>All 25+ predictions</li>
+        <li>SHAP explainability</li>
+        <li>What-If Simulator</li>
+        <li>Digital Twin</li>
+        <li>AI Assistant</li>
+      </ul>
+      <a href="#upload" class="btn btn-primary w-full">Start Free Trial</a>
+    </div>
+    <div class="plan">
+      <div class="plan-name">Enterprise</div>
+      <div class="plan-price">Custom</div>
+      <ul class="plan-features">
+        <li>Everything in Pro</li>
+        <li>API access</li>
+        <li>Custom ML models</li>
+        <li>SSO + SAML</li>
+        <li>Dedicated support</li>
+      </ul>
+      <a href="#" class="btn btn-outline w-full">Contact Sales</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>© 2025 TalentInsight AI · Enterprise HR Analytics Platform · <a href="#">Privacy</a> · <a href="#">Terms</a></p>
+</footer>
+
+<script>
+const API = 'http://localhost:8000';
+
+// Drag & Drop
+const zone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => {
+  e.preventDefault(); zone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+function handleFile(file) {
+  const allowed = ['pdf','docx','doc','txt'];
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!allowed.includes(ext)) { showError('Unsupported file type. Use PDF, DOCX, or TXT.'); return; }
+  if (file.size > 10*1024*1024) { showError('File too large. Maximum 10MB.'); return; }
+  uploadCV(file);
+}
+
+async function uploadCV(file) {
+  const progress = document.getElementById('upload-progress');
+  const bar = document.getElementById('progress-bar');
+  const label = document.getElementById('progress-label');
+  const err = document.getElementById('upload-error');
+  err.classList.add('hidden');
+  progress.classList.remove('hidden');
+
+  const steps = [
+    {pct:15, text:'📤 Uploading file...'},
+    {pct:35, text:'📖 Parsing CV content...'},
+    {pct:60, text:'🧠 Running ML models...'},
+    {pct:85, text:'🔬 Generating SHAP explanations...'},
+    {pct:100,text:'✅ Analysis complete!'},
+  ];
+
+  let stepIdx = 0;
+  const ticker = setInterval(() => {
+    if (stepIdx < steps.length - 1) {
+      stepIdx++;
+      bar.style.width = steps[stepIdx].pct + '%';
+      label.textContent = steps[stepIdx].text;
+    }
+  }, 600);
+
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`${API}/api/analyze`, { method:'POST', body: form });
+    clearInterval(ticker);
+
+    if (!res.ok) {
+      const d = await res.json();
+      throw new Error(d.detail || 'Analysis failed');
+    }
+
+    bar.style.width = '100%';
+    label.textContent = '✅ Analysis complete! Redirecting...';
+    const data = await res.json();
+    sessionStorage.setItem('talentData', JSON.stringify(data));
+    setTimeout(() => window.location.href = 'dashboard.html', 800);
+
+  } catch (e) {
+    clearInterval(ticker);
+    progress.classList.add('hidden');
+    showError(e.message);
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('upload-error');
+  el.textContent = '⚠️ ' + msg;
+  el.classList.remove('hidden');
+}
+</script>
+</body>
+</html>

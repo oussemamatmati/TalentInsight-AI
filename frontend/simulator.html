@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>What-If Simulator — TalentInsight AI</title>
+<link rel="stylesheet" href="style.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+body { padding-top: 72px; }
+.sim-layout { display:grid; grid-template-columns:340px 1fr; gap:24px; padding:24px; }
+@media(max-width:900px){ .sim-layout{ grid-template-columns:1fr; } }
+.results-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+@media(max-width:600px){ .results-grid{ grid-template-columns:1fr; } }
+.compare-row { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--card-border); }
+.compare-row:last-child { border:none; }
+.compare-label { flex:1; font-size:0.85rem; color:var(--text2); }
+.compare-base  { width:80px; text-align:center; font-size:0.85rem; font-weight:600; }
+.compare-new   { width:80px; text-align:center; font-size:0.85rem; font-weight:700; }
+.compare-delta { width:70px; text-align:right; font-size:0.8rem; font-weight:700; }
+.delta-pos { color:var(--green); }
+.delta-neg { color:var(--red); }
+.delta-neu { color:var(--text2); }
+.chart-wrap { height:250px; }
+.sim-badge { display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:0.75rem;font-weight:700; }
+.note { background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.2);border-radius:var(--radius-sm);padding:12px 16px;font-size:0.8rem;color:var(--text2);margin-bottom:16px; }
+</style>
+</head>
+<body>
+<div class="hero-bg"></div>
+
+<nav>
+  <a href="index.html" class="nav-brand"><div class="nav-logo">🧠</div>Talent<span>Insight</span> AI</a>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="simulator.html" class="active">Simulator</a>
+    <a href="analytics.html">Analytics</a>
+    <a href="assistant.html">AI Assistant</a>
+    <a href="twin.html">Digital Twin</a>
+  </div>
+</nav>
+
+<div style="padding:24px 24px 0;">
+  <div class="flex items-center gap-4 mb-4">
+    <a href="dashboard.html" class="btn btn-ghost" style="padding:8px 12px;">← Back</a>
+    <div>
+      <h1 style="font-size:1.4rem;font-weight:800;">🔬 What-If Scenario Simulator</h1>
+      <p class="text-muted text-sm">Adjust HR parameters and see how predictions change in real time</p>
+    </div>
+  </div>
+</div>
+
+<div class="sim-layout">
+  <!-- CONTROLS -->
+  <aside>
+    <div class="card">
+      <div class="section-title">⚙️ HR Interventions</div>
+      <div class="note">Modify parameters below and click <strong>Run Simulation</strong> to compare outcomes.</div>
+
+      <div class="slider-group">
+        <div class="slider-header"><span class="slider-label">💰 Salary Increase</span><span class="slider-val" id="v-salary">0%</span></div>
+        <input type="range" id="s-salary" min="0" max="50" value="0" oninput="document.getElementById('v-salary').textContent=this.value+'%'"/>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-header"><span class="slider-label">🏠 Remote Work</span><span class="slider-val" id="v-remote">0%</span></div>
+        <input type="range" id="s-remote" min="0" max="100" value="0" oninput="document.getElementById('v-remote').textContent=this.value+'%'"/>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-header"><span class="slider-label">📉 Workload Reduction</span><span class="slider-val" id="v-workload">0%</span></div>
+        <input type="range" id="s-workload" min="0" max="50" value="0" oninput="document.getElementById('v-workload').textContent=this.value+'%'"/>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-header"><span class="slider-label">👥 Team Size Increase</span><span class="slider-val" id="v-team">0</span></div>
+        <input type="range" id="s-team" min="0" max="20" value="0" oninput="document.getElementById('v-team').textContent='+'+this.value"/>
+      </div>
+
+      <div style="margin-top:16px;">
+        <div class="toggle-group">
+          <span class="toggle-label">📚 Training Program</span>
+          <label class="toggle"><input type="checkbox" id="t-training"/><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-group">
+          <span class="toggle-label">🚀 Level Promotion</span>
+          <label class="toggle"><input type="checkbox" id="t-levelup"/><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-group">
+          <span class="toggle-label">💪 Flexible Benefits</span>
+          <label class="toggle"><input type="checkbox" id="t-benefits"/><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+
+      <button class="btn btn-primary w-full" style="margin-top:20px;" onclick="runSim()">▶ Run Simulation</button>
+      <button class="btn btn-outline w-full" style="margin-top:8px;" onclick="resetSim()">↺ Reset</button>
+    </div>
+  </aside>
+
+  <!-- RESULTS -->
+  <main>
+    <div id="no-sim" class="card" style="text-align:center;padding:60px;">
+      <div style="font-size:2.5rem;margin-bottom:12px;">🔬</div>
+      <div style="font-weight:600;margin-bottom:8px;">Adjust parameters and run simulation</div>
+      <p class="text-muted text-sm">You need to upload a CV first to use the simulator.</p>
+      <div style="margin-top:20px;display:flex;gap:8px;justify-content:center;">
+        <a href="index.html" class="btn btn-primary">Upload CV</a>
+        <a href="dashboard.html" class="btn btn-outline">View Dashboard</a>
+      </div>
+    </div>
+
+    <div id="sim-results" class="hidden">
+      <div class="card mb-4">
+        <div class="section-title">📊 Comparison Table</div>
+        <div style="display:grid;grid-template-columns:1fr 80px 80px 70px;gap:0;">
+          <div style="font-size:0.75rem;font-weight:700;color:var(--text2);padding:8px 0;text-transform:uppercase;letter-spacing:.06em;">Metric</div>
+          <div style="font-size:0.75rem;font-weight:700;color:var(--text2);padding:8px 0;text-align:center;">Current</div>
+          <div style="font-size:0.75rem;font-weight:700;color:var(--primary);padding:8px 0;text-align:center;">Modified</div>
+          <div style="font-size:0.75rem;font-weight:700;color:var(--text2);padding:8px 0;text-align:right;">Δ Change</div>
+        </div>
+        <div id="compare-rows"></div>
+      </div>
+
+      <div class="results-grid">
+        <div class="card">
+          <div class="section-title">📈 Retention Comparison</div>
+          <div class="chart-wrap"><canvas id="retentionChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-title">🏆 Score Comparison</div>
+          <div class="chart-wrap"><canvas id="scoresChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-title">🎯 Career Metrics</div>
+          <div class="chart-wrap"><canvas id="careerChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-title">❤️ Wellbeing Metrics</div>
+          <div class="chart-wrap"><canvas id="wellbeingChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const API = 'http://localhost:8000';
+let simCharts = {};
+
+function destroySimCharts(){ Object.values(simCharts).forEach(c=>c.destroy()); simCharts={}; }
+
+async function runSim(){
+  const raw = sessionStorage.getItem('talentData');
+  if(!raw){ alert('Upload a CV first!'); return; }
+  const data = JSON.parse(raw);
+
+  const mods = {
+    salary_increase_pct:  +document.getElementById('s-salary').value,
+    remote_work:          document.getElementById('t-benefits').checked,
+    workload_reduction_pct: +document.getElementById('s-workload').value,
+    training_program:     document.getElementById('t-training').checked,
+    level_promotion:      document.getElementById('t-levelup').checked,
+  };
+
+  document.getElementById('no-sim').classList.add('hidden');
+  const btn = document.querySelector('[onclick="runSim()"]');
+  btn.textContent = '⏳ Running...'; btn.disabled = true;
+
+  try {
+    const res = await fetch(`${API}/api/simulate`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ features: data.features, modifications: mods })
+    });
+    const result = await res.json();
+    btn.textContent = '▶ Run Simulation'; btn.disabled = false;
+    showResults(result);
+  } catch(e){
+    btn.textContent = '▶ Run Simulation'; btn.disabled = false;
+    alert('Backend error: '+e.message);
+  }
+}
+
+function resetSim(){
+  ['s-salary','s-remote','s-workload','s-team'].forEach(id=>document.getElementById(id).value=0);
+  ['t-training','t-levelup','t-benefits'].forEach(id=>document.getElementById(id).checked=false);
+  document.getElementById('v-salary').textContent='0%';
+  document.getElementById('v-remote').textContent='0%';
+  document.getElementById('v-workload').textContent='0%';
+  document.getElementById('v-team').textContent='0';
+  destroySimCharts();
+  document.getElementById('sim-results').classList.add('hidden');
+  document.getElementById('no-sim').classList.remove('hidden');
+}
+
+function showResults(r){
+  document.getElementById('sim-results').classList.remove('hidden');
+  destroySimCharts();
+
+  const ROWS = [
+    { label:'Expected Tenure (yrs)',   cat:'retention',   key:'tenure_years',          fmt:v=>v.toFixed(1), higherBetter:true },
+    { label:'Attrition Risk',          cat:'retention',   key:'attrition_risk',        fmt:v=>(v*100).toFixed(0)+'%', higherBetter:false },
+    { label:'Performance Score',       cat:'performance', key:'performance_score',     fmt:v=>v.toFixed(0)+'/100', higherBetter:true },
+    { label:'Burnout Risk',            cat:'behavioral',  key:'burnout_risk',          fmt:v=>(v*100).toFixed(0)+'%', higherBetter:false },
+    { label:'Promotion Probability',   cat:'career',      key:'promotion_probability', fmt:v=>(v*100).toFixed(0)+'%', higherBetter:true },
+    { label:'Leadership Score',        cat:'career',      key:'leadership_score',      fmt:v=>v.toFixed(0)+'/100', higherBetter:true },
+    { label:'Loyalty Score',           cat:'behavioral',  key:'loyalty_score',         fmt:v=>v.toFixed(0)+'/100', higherBetter:true },
+    { label:'Engagement Score',        cat:'behavioral',  key:'engagement_score',      fmt:v=>v.toFixed(0)+'/100', higherBetter:true },
+    { label:'Raise Probability',       cat:'salary',      key:'raise_probability',     fmt:v=>(v*100).toFixed(0)+'%', higherBetter:true },
+  ];
+
+  const rows = document.getElementById('compare-rows');
+  rows.innerHTML = ROWS.map(row=>{
+    const bv = r.base[row.cat]?.[row.key] ?? 0;
+    const mv = r.modified[row.cat]?.[row.key] ?? 0;
+    const dv = mv - bv;
+    let cls = 'delta-neu', arrow = '';
+    if(Math.abs(dv) > 0.001){
+      const improved = row.higherBetter ? dv > 0 : dv < 0;
+      cls = improved ? 'delta-pos' : 'delta-neg';
+      arrow = dv > 0 ? '▲' : '▼';
+    }
+    return `
+      <div class="compare-row">
+        <div class="compare-label">${row.label}</div>
+        <div class="compare-base">${row.fmt(bv)}</div>
+        <div class="compare-new" style="color:var(--primary)">${row.fmt(mv)}</div>
+        <div class="compare-delta ${cls}">${arrow} ${Math.abs(dv)<0.001?'—':row.fmt(Math.abs(dv))}</div>
+      </div>
+    `;
+  }).join('');
+
+  // Retention chart
+  const retCtx = document.getElementById('retentionChart').getContext('2d');
+  simCharts.ret = new Chart(retCtx, barCompare(['Tenure (y)','Attrition %','Loyalty'],
+    [r.base.retention.tenure_years, r.base.retention.attrition_risk*100, r.base.behavioral.loyalty_score],
+    [r.modified.retention.tenure_years, r.modified.retention.attrition_risk*100, r.modified.behavioral.loyalty_score]
+  ));
+
+  // Scores
+  const scCtx = document.getElementById('scoresChart').getContext('2d');
+  simCharts.sc = new Chart(scCtx, barCompare(['Performance','Productivity','KPI'],
+    [r.base.performance.performance_score, r.base.performance.productivity_score, r.base.performance.kpi_score],
+    [r.modified.performance.performance_score, r.modified.performance.productivity_score, r.modified.performance.kpi_score]
+  ));
+
+  // Career
+  const carCtx = document.getElementById('careerChart').getContext('2d');
+  simCharts.car = new Chart(carCtx, barCompare(['Promotion %','Leadership','Exec Pot %'],
+    [r.base.career.promotion_probability*100, r.base.career.leadership_score, r.base.career.executive_potential*100],
+    [r.modified.career.promotion_probability*100, r.modified.career.leadership_score, r.modified.career.executive_potential*100]
+  ));
+
+  // Wellbeing
+  const wbCtx = document.getElementById('wellbeingChart').getContext('2d');
+  simCharts.wb = new Chart(wbCtx, barCompare(['Burnout %','Engagement','Culture Fit'],
+    [r.base.behavioral.burnout_risk*100, r.base.behavioral.engagement_score, r.base.behavioral.culture_fit],
+    [r.modified.behavioral.burnout_risk*100, r.modified.behavioral.engagement_score, r.modified.behavioral.culture_fit]
+  ));
+}
+
+function barCompare(labels, baseData, modData){
+  return {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        { label:'Current', data:baseData.map(v=>+v.toFixed(1)), backgroundColor:'rgba(99,102,241,0.4)', borderRadius:6 },
+        { label:'Modified', data:modData.map(v=>+v.toFixed(1)), backgroundColor:'#6366f1', borderRadius:6 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ color:'#94a3b8', font:{size:11} } } },
+      scales:{
+        x:{ ticks:{color:'#94a3b8'}, grid:{color:'rgba(255,255,255,0.05)'} },
+        y:{ ticks:{color:'#94a3b8'}, grid:{color:'rgba(255,255,255,0.05)'} }
+      }
+    }
+  };
+}
+
+// Init: check if data exists
+const raw = sessionStorage.getItem('talentData');
+if(raw){
+  document.getElementById('no-sim').innerHTML = `
+    <div style="font-size:2.5rem;margin-bottom:12px;">🔬</div>
+    <div style="font-weight:600;margin-bottom:8px;">Ready to simulate!</div>
+    <p class="text-muted text-sm">Adjust the parameters on the left and click <strong>Run Simulation</strong>.</p>
+  `;
+}
+</script>
+</body>
+</html>
